@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Currency Converter Client</title>
+</head>
+<body>
+
+<h2>Currency Converter</h2>
+
+<label>Amount:</label>
+<input type="number" id="amount" min="0">
+<br><br>
+
+<label>From Currency:</label>
+<input type="text" id="from" placeholder="USD">
+<br><br>
+
+<label>To Currency:</label>
+<input type="text" id="to" placeholder="GBP">
+<br><br>
+
+<button onclick="convert()">Convert</button>
+
+<p id="result" style="font-weight:bold;"></p>
+
+<script>
+async function convert() {
+    const amountInput = document.getElementById("amount").value;
+    const fromInput = document.getElementById("from").value.trim();
+    const toInput = document.getElementById("to").value.trim();
+    const resultElement = document.getElementById("result");
+
+    // Client-side validation
+    if (!amountInput || isNaN(amountInput) || Number(amountInput) <= 0) {
+        resultElement.innerText = "Please enter a valid positive amount.";
+        return;
+    }
+    if (!fromInput || !toInput) {
+        resultElement.innerText = "Please enter both source and target currencies.";
+        return;
+    }
+
+    const amount = parseFloat(amountInput);
+    const from = fromInput.toUpperCase();
+    const to = toInput.toUpperCase();
+
+    const functionUrl = "https://conv-service-aubagmfze7d6c4gv.switzerlandnorth-01.azurewebsites.net/api/convertor"; 
+
+    try {
+        const response = await fetch(functionUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ amount, from, to })
+        });
+
+        const contentType = response.headers.get("content-type") || "";
+        
+        // Check if the response is JSON
+        if (contentType.includes("application/json")) {
+            const data = await response.json();
+
+            if (response.ok && data.result !== undefined) {
+                resultElement.innerText = "Converted Amount: " + data.result;
+            } else if (data.error) {
+                resultElement.innerText = "Error: " + data.error;
+            } else {
+                resultElement.innerText = "Unexpected JSON response from server.";
+            }
+        } else {
+            // If not JSON, show HTML as error
+            const text = await response.text();
+            resultElement.innerText = "Error: Server returned non-JSON response. \n" + text;
+        }
+
+    } catch (error) {
+        resultElement.innerText = "Error: " + error.message;
+    }
+}
+</script>
+
+</body>
+</html>
